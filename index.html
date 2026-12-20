@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>智学助手 - 课表与作业管理</title>
+    <style>
+        /* ===== 原有样式 ===== */
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --primary-dark: #4338ca;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 260px;
+            background: var(--card);
+            border-right: 1px solid var(--border);
+            padding: 1.5rem;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform 0.3s;
+        }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+        .sidebar-header .icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+        }
+        .sidebar-header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.875rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .nav-item:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+        .nav-item.active {
+            background: #eef2ff;
+            color: var(--primary);
+        }
+        .nav-item .badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: white;
+            font-size: 0.75rem;
+            padding: 0.125rem 0.5rem;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            padding: 2rem;
+            max-width: calc(100vw - 260px);
+        }
+        .status-bar {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-lg);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+        .status-item h3 {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            margin-bottom: 0.25rem;
+        }
+        .status-item .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .status-item .sub {
+            font-size: 0.875rem;
+            opacity: 0.8;
+            margin-top: 0.25rem;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.25rem;
+            border-radius: 10px;
+            border: none;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+        }
+        .week-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+        .week-tab {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: white;
+            cursor: pointer;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .week-tab.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .week-tab:hover:not(.active) {
+            background: #f8fafc;
+        }
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .schedule-cell {
+            background: white;
+            padding: 0.75rem 0.5rem;
+            min-height: 80px;
+            font-size: 0.875rem;
+            position: relative;
+        }
+        .schedule-cell.header {
+            background: #f8fafc;
+            font-weight: 600;
+            text-align: center;
+            padding: 0.75rem;
+        }
+        .schedule-cell.time-slot {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+        .schedule-cell.today {
+            background: #eef2ff;
+        }
+        .course-block {
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            color: white;
+            padding: 0.5rem;
+            border-radius: 8px;
+            margin-bottom: 0.25rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+            position: relative;
+        }
+        .course-block:hover {
+            transform: scale(1.02);
+            z-index: 10;
+        }
+        .course-block.adjusted {
+            background: linear-gradient(135deg, var(--warning), #d97706);
+        }
+        .course-block .course-name {
+            font-weight: 600;
+            margin-bottom: 0.125rem;
+        }
+        .course-block .course-info {
+            opacity: 0.9;
+            font-size: 0.7rem;
+        }
+        .course-block .week-tag {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 0.65rem;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 0 0.25rem;
+            border-radius: 4px;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-bar select,
+        .filter-bar input {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            background: white;
+        }
+        .assignment-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 0.75rem;
+            transition: all 0.2s;
+            background: white;
+            flex-wrap: wrap;
+        }
+        .assignment-item:hover {
+            box-shadow: var(--shadow);
+            transform: translateX(4px);
+        }
+        .assignment-item.completed {
+            opacity: 0.6;
+            background: #f8fafc;
+        }
+        .assignment-item.completed .assignment-title {
+            text-decoration: line-through;
+        }
+        .assignment-checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 0.125rem;
+            transition: all 0.2s;
+        }
+        .assignment-checkbox:hover {
+            border-color: var(--primary);
+        }
+        .assignment-checkbox.checked {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+        .assignment-content {
+            flex: 1;
+            min-width: 200px;
+        }
+        .assignment-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .assignment-meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+        .assignment-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.625rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .tag-subject {
+            background: #eef2ff;
+            color: var(--primary);
+        }
+        .tag-urgent {
+            background: #fef2f2;
+            color: var(--danger);
+        }
+        .tag-soon {
+            background: #fffbeb;
+            color: #b45309;
+        }
+        .tag-normal {
+            background: #f0fdf4;
+            color: var(--success);
+        }
+        .tag-in-class {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+        .tag-after-class {
+            background: #f5f3ff;
+            color: #7c3aed;
+        }
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .modal {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.95);
+            transition: transform 0.3s;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            background: #f1f5f9;
+            cursor: pointer;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.875rem;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+        .setting-info h4 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .setting-info p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        .toast-container {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .toast {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            box-shadow: var(--shadow-lg);
+            border-left: 4px solid var(--primary);
+            min-width: 300px;
+            max-width: 400px;
+            animation: slideIn 0.3s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        .toast.toast-warning {
+            border-left-color: var(--warning);
+        }
+        .toast.toast-danger {
+            border-left-color: var(--danger);
+        }
+        .toast.toast-success {
+            border-left-color: var(--success);
+        }
+        .toast-icon {
+            font-size: 1.25rem;
+        }
+        .toast-content h4 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .toast-content p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                max-width: 100vw;
+                padding: 1rem;
+            }
+            .schedule-grid {
+                grid-template-columns: 40px repeat(7, 1fr);
+                font-size: 0.75rem;
+            }
+            .schedule-cell {
+                min-height: 60px;
+                padding: 0.5rem 0.25rem;
+            }
+            .status-bar {
+                grid-template-columns: 1fr;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+        .empty-state .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        .today-course-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .today-course-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            flex-wrap: wrap;
+        }
+        .today-course-item.current {
+            background: #eef2ff;
+            border-left-color: var(--success);
+        }
+        .today-course-item.next {
+            background: #fffbeb;
+            border-left-color: var(--warning);
+        }
+        .today-course-time {
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 100px;
+            font-size: 0.875rem;
+        }
+        .today-course-info h4 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .today-course-info p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        .today-course-status {
+            margin-left: auto;
+            padding: 0.375rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-current {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .status-next {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .status-upcoming {
+            background: #f1f5f9;
+            color: var(--text-secondary);
+        }
+        .status-finished {
+            background: #f1f5f9;
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 101;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: white;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+
+        /* ===== 附件样式 ===== */
+        .file-preview-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        .file-preview-item {
+            position: relative;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f8fafc;
+            padding: 0.25rem;
+            max-width: 140px;
+            max-height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .file-preview-item img,
+        .file-preview-item video {
+            max-width: 130px;
+            max-height: 100px;
+            border-radius: 6px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+        .file-preview-item .file-name {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-top: 0.125rem;
+        }
+        .file-preview-item .file-remove {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--danger);
+            color: white;
+            border: none;
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+        .file-preview-item .file-remove:hover {
+            transform: scale(1.1);
+        }
+        .file-preview-item .file-type-badge {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            font-size: 0.6rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 4px;
+        }
+        .assignment-attachments {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            width: 100%;
+        }
+        .assignment-attachment {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f8fafc;
+            max-width: 180px;
+            position: relative;
+        }
+        .assignment-attachment img {
+            width: 100%;
+            height: auto;
+            max-height: 140px;
+            object-fit: cover;
+            cursor: pointer;
+            display: block;
+        }
+        .assignment-attachment video {
+            width: 100%;
+            max-height: 160px;
+            display: block;
+        }
+        .assignment-attachment .attch-name {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            padding: 0.25rem 0.5rem;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            background: white;
+        }
+        .assignment-attachment .attch-play-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            color: white;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+            pointer-events: none;
+        }
+        .img-viewer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            padding: 2rem;
+        }
+        .img-viewer-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .img-viewer-overlay img {
+            max-width: 90vw;
+            max-height: 85vh;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            object-fit: contain;
+            cursor: zoom-out;
+        }
+        .img-viewer-overlay .close-btn {
+            position: fixed;
+            top: 1.5rem;
+            right: 2rem;
+            font-size: 2rem;
+            color: white;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.4);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            transition: background 0.2s;
+        }
+        .img-viewer-overlay .close-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .file-upload-hint {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        .assignment-item .assignment-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+            align-self: center;
+            margin-left: auto;
+        }
+        @media (max-width: 640px) {
+            .assignment-item .assignment-actions {
+                margin-left: 0;
+                width: 100%;
+                justify-content: flex-end;
+            }
+            .assignment-attachment {
+                max-width: 140px;
+            }
+            .file-preview-item {
+                max-width: 100px;
+                max-height: 100px;
+            }
+            .file-preview-item img,
+            .file-preview-item video {
+                max-width: 90px;
+                max-height: 70px;
+            }
+        }
+
+        /* ==========================================================
+                   🚀 封面样式
+                   ========================================================== */
+        .splash-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: linear-gradient(145deg, #f0f4ff 0%, #e8edf9 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            opacity: 1;
+            transform: scale(1);
+            overflow: hidden;
+        }
+        .splash-overlay.hide {
+            opacity: 0;
+            transform: scale(1.04);
+            pointer-events: none;
+        }
+
+        .splash-bg {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+        }
+        .splash-bg .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.3;
+            animation: orbFloat 16s ease-in-out infinite alternate;
+        }
+        .splash-bg .orb:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            background: #818cf8;
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+        .splash-bg .orb:nth-child(2) {
+            width: 350px;
+            height: 350px;
+            background: #a78bfa;
+            bottom: -80px;
+            right: -80px;
+            animation-delay: -5s;
+        }
+        .splash-bg .orb:nth-child(3) {
+            width: 250px;
+            height: 250px;
+            background: #60a5fa;
+            top: 40%;
+            left: 60%;
+            animation-delay: -10s;
+        }
+
+        @keyframes orbFloat {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(40px, -30px) scale(1.1);
+            }
+            66% {
+                transform: translate(-20px, 40px) scale(0.9);
+            }
+            100% {
+                transform: translate(30px, 20px) scale(1.05);
+            }
+        }
+
+        .splash-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 520px;
+            padding: 2rem 1.5rem;
+            animation: fadeUp 1s ease-out forwards;
+        }
+        @keyframes fadeUp {
+            0% {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .splash-logo {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.2rem;
+            margin: 0 auto 1.5rem;
+            box-shadow: 0 20px 40px -8px rgba(79, 70, 229, 0.35);
+            animation: pulseLogo 2.8s ease-in-out infinite;
+        }
+        @keyframes pulseLogo {
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 0 20px 40px -8px rgba(79, 70, 229, 0.35);
+            }
+            50% {
+                transform: scale(1.04);
+                box-shadow: 0 28px 56px -8px rgba(79, 70, 229, 0.5);
+            }
+        }
+
+        .splash-title {
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+        .splash-title span {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .splash-sub {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+            margin-bottom: 2.2rem;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+
+        .splash-features {
+            display: flex;
+            justify-content: center;
+            gap: 1.8rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+        .splash-features .feat {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .splash-features .feat .icon {
+            font-size: 1.1rem;
+        }
+
+        .splash-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.9rem 2.8rem;
+            border-radius: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 12px 28px -6px rgba(79, 70, 229, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        .splash-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 20px 40px -6px rgba(79, 70, 229, 0.5);
+        }
+        .splash-btn:active {
+            transform: scale(0.96);
+        }
+        .splash-btn .arrow {
+            transition: transform 0.3s;
+        }
+        .splash-btn:hover .arrow {
+            transform: translateX(6px);
+        }
+
+        .splash-footer {
+            position: absolute;
+            bottom: 2rem;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            opacity: 0.5;
+            z-index: 10;
+            letter-spacing: 0.3px;
+        }
+
+        @media (max-width: 480px) {
+            .splash-title {
+                font-size: 2rem;
+            }
+            .splash-sub {
+                font-size: 0.95rem;
+            }
+            .splash-features {
+                gap: 1rem;
+            }
+            .splash-features .feat {
+                font-size: 0.8rem;
+            }
+            .splash-btn {
+                padding: 0.75rem 2rem;
+                font-size: 1rem;
+            }
+            .splash-logo {
+                width: 76px;
+                height: 76px;
+                font-size: 2.4rem;
+                border-radius: 22px;
+            }
+        }
+    </style>
+    <base target="_blank" />
+</head>
+<body>
+
+    <!-- ==========================================================
+    🚀 封面层（Splash Screen）
+    ========================================================== -->
+    <div class="splash-overlay" id="splashOverlay">
+        <div class="splash-bg">
+            <div class="orb"></div>
+            <div class="orb"></div>
+            <div class="orb"></div>
+        </div>
+        <div class="splash-content">
+            <div class="splash-logo">📚</div>
+            <h1 class="splash-title">智学<span>助手</span></h1>
+            <p class="splash-sub">课表 · 作业 · 提醒 —— 你的智能学习伙伴</p>
+            <div class="splash-features">
+                <span class="feat"><span class="icon">📅</span> 课表管理</span>
+                <span class="feat"><span class="icon">📝</span> 作业追踪</span>
+                <span class="feat"><span class="icon">⏰</span> 智能提醒</span>
+            </div>
+            <button class="splash-btn" id="enterBtn">
+                开始使用
+                <span class="arrow">→</span>
+            </button>
+        </div>
+        <div class="splash-footer">v2.0 · 数据仅保存在本地</div>
+    </div>
+
+    <!-- ==========================================================
+    主应用（原有内容，默认隐藏，封面消失后显示）
+    ========================================================== -->
+    <div id="appWrapper" style="display:none;">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="app-container">
+            <!-- 侧边栏 -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <div class="icon">📚</div>
+                    <h1>智学助手</h1>
+                </div>
+                <nav>
+                    <div class="nav-item active" onclick="showView('dashboard')">
+                        <span>🏠</span> 今日概览
+                    </div>
+                    <div class="nav-item" onclick="showView('schedule')">
+                        <span>📅</span> 课表管理
+                    </div>
+                    <div class="nav-item" onclick="showView('assignments')">
+                        <span>📝</span> 作业管理
+                        <span class="badge" id="nav-assignment-count" style="display:none">0</span>
+                    </div>
+                    <div class="nav-item" onclick="showView('settings')">
+                        <span>⚙️</span> 提醒设置
+                    </div>
+                </nav>
+                <div style="margin-top: auto; padding-top: 2rem; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--text-secondary);">
+                    <p>💡 提示：数据保存在本地浏览器中</p>
+                    <p style="margin-top: 0.5rem;">⏰ 当前时间：<span id="sidebar-time">--:--</span></p>
+                </div>
+            </aside>
+
+            <!-- 主内容 -->
+            <main class="main-content">
+                <div class="toast-container" id="toast-container"></div>
+
+                <!-- 今日概览 -->
+                <div id="view-dashboard" class="view">
+                    <div class="status-bar">
+                        <div class="status-item">
+                            <h3>当前时间</h3>
+                            <div class="value" id="current-time">--:--</div>
+                            <div class="sub" id="current-date">----/--/--</div>
+                        </div>
+                        <div class="status-item">
+                            <h3>当前课程</h3>
+                            <div class="value" id="current-course">无</div>
+                            <div class="sub" id="current-course-location">--</div>
+                        </div>
+                        <div class="status-item">
+                            <h3>下一节课</h3>
+                            <div class="value" id="next-course">无</div>
+                            <div class="sub" id="next-course-time">--</div>
+                        </div>
+                        <div class="status-item">
+                            <h3>待完成作业</h3>
+                            <div class="value" id="pending-assignments">0</div>
+                            <div class="sub" id="urgent-assignments">紧急：0</div>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem;">
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">📅 今日课表</span>
+                                <button class="btn btn-sm btn-secondary" onclick="showView('schedule')">查看完整课表</button>
+                            </div>
+                            <div id="today-schedule-list"><div class="empty-state"><div class="icon">📭</div><p>今日暂无课程</p></div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">📝 近期作业</span>
+                                <button class="btn btn-sm btn-secondary" onclick="showView('assignments')">查看全部</button>
+                            </div>
+                            <div id="dashboard-assignments"><div class="empty-state"><div class="icon">🎉</div><p>暂无待完成作业</p></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 课表管理 -->
+                <div id="view-schedule" class="view" style="display:none">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📅 课程管理</span>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <button class="btn btn-secondary" onclick="openAdjustmentModal()">➕ 临时调课</button>
+                                <button class="btn btn-primary" onclick="openCourseModal()">➕ 添加课程</button>
+                            </div>
+                        </div>
+                        <div class="week-tabs">
+                            <div class="week-tab active" onclick="switchWeekType('all')">全部周次</div>
+                            <div class="week-tab" onclick="switchWeekType('odd')">单周</div>
+                            <div class="week-tab" onclick="switchWeekType('even')">双周</div>
+                            <div class="week-tab" onclick="switchWeekType('current')">本周（<span id="current-week-type">单</span>周）</div>
+                        </div>
+                        <div class="schedule-grid" id="schedule-grid"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">🔄 临时调整记录</span>
+                        </div>
+                        <div id="adjustment-list"><div class="empty-state"><div class="icon">📋</div><p>暂无临时调整</p></div></div>
+                    </div>
+                </div>
+
+                <!-- 作业管理 -->
+                <div id="view-assignments" class="view" style="display:none">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📝 作业管理</span>
+                            <button class="btn btn-primary" onclick="openAssignmentModal()">➕ 添加作业</button>
+                        </div>
+                        <div class="filter-bar">
+                            <select id="filter-subject" onchange="renderAssignments()"><option value="">全部科目</option></select>
+                            <select id="filter-sort" onchange="renderAssignments()">
+                                <option value="deadline">按截止时间排序</option>
+                                <option value="subject">按科目排序</option>
+                                <option value="added">按添加时间排序</option>
+                            </select>
+                            <select id="filter-status" onchange="renderAssignments()">
+                                <option value="pending">未完成</option>
+                                <option value="completed">已完成</option>
+                                <option value="all">全部</option>
+                            </select>
+                        </div>
+                        <div id="assignments-list"></div>
+                    </div>
+                </div>
+
+                <!-- 设置 -->
+                <div id="view-settings" class="view" style="display:none">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">⚙️ 提醒设置</span>
+                            <button class="btn btn-primary" onclick="saveSettings()">💾 保存设置</button>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info"><h4>学期开始日期</h4><p>用于计算单双周，通常为开学第一周周一</p></div>
+                            <input type="date" class="form-input" id="setting-semester-start" style="width: auto;" />
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info"><h4>课前提醒时间</h4><p>每节课开始前多少分钟发出提醒</p></div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="number" class="form-input" id="setting-class-reminder" value="10" min="1" max="60" style="width: 80px;" /><span>分钟</span>
+                            </div>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info"><h4>作业截止前提醒</h4><p>作业截止前多少小时发出提醒</p></div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input type="number" class="form-input" id="setting-assignment-reminder" value="2" min="1" max="72" style="width: 80px;" /><span>小时</span>
+                            </div>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info"><h4>每日作业汇总时间</h4><p>每日晚间固定时间汇总未完成作业</p></div>
+                            <input type="time" class="form-input" id="setting-daily-summary" value="20:00" style="width: auto;" />
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info"><h4>系统通知权限</h4><p>允许浏览器发送桌面通知</p></div>
+                            <button class="btn btn-secondary" id="notif-btn" onclick="requestNotification()">请求权限</button>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info"><h4>数据管理</h4><p>导出或导入所有数据（JSON格式）</p></div>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <button class="btn btn-secondary" onclick="exportData()">📤 导出</button>
+                                <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">📥 导入</button>
+                                <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(this)" />
+                            </div>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info"><h4>清除所有数据</h4><p>清空所有课程、作业和设置（不可恢复）</p></div>
+                            <button class="btn btn-danger" onclick="clearAllData()">🗑️ 清空</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===== 模态框 ===== -->
+    <div class="modal-overlay" id="course-modal">
+        <div class="modal">
+            <div class="modal-header"><span class="modal-title">添加课程</span><button class="modal-close" onclick="closeModal('course-modal')">×</button></div>
+            <form onsubmit="saveCourse(event)">
+                <div class="form-group"><label class="form-label">课程名称</label><input type="text" class="form-input" id="course-name" required placeholder="例如：高等数学" /></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">星期</label><select class="form-select" id="course-day" required>
+                            <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option><option value="4">周四</option>
+                            <option value="5">周五</option><option value="6">周六</option><option value="0">周日</option>
+                        </select></div>
+                    <div class="form-group"><label class="form-label">周次类型</label><select class="form-select" id="course-week-type" required>
+                            <option value="all">每周</option><option value="odd">单周</option><option value="even">双周</option>
+                        </select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">开始时间</label><input type="time" class="form-input" id="course-start" required /></div>
+                    <div class="form-group"><label class="form-label">结束时间</label><input type="time" class="form-input" id="course-end" required /></div>
+                </div>
+                <div class="form-group"><label class="form-label">上课地点</label><input type="text" class="form-input" id="course-location" required placeholder="例如：教三-201" /></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">开始周</label><input type="number" class="form-input" id="course-start-week" value="1" min="1" max="20" required /></div>
+                    <div class="form-group"><label class="form-label">结束周</label><input type="number" class="form-input" id="course-end-week" value="16" min="1" max="20" required /></div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">保存课程</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="adjustment-modal">
+        <div class="modal">
+            <div class="modal-header"><span class="modal-title">临时调课</span><button class="modal-close" onclick="closeModal('adjustment-modal')">×</button></div>
+            <form onsubmit="saveAdjustment(event)">
+                <div class="form-group"><label class="form-label">选择课程</label><select class="form-select" id="adj-course" required><option value="">请选择</option></select></div>
+                <div class="form-group"><label class="form-label">调整日期</label><input type="date" class="form-input" id="adj-date" required /></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">新开始时间</label><input type="time" class="form-input" id="adj-start" required /></div>
+                    <div class="form-group"><label class="form-label">新结束时间</label><input type="time" class="form-input" id="adj-end" required /></div>
+                </div>
+                <div class="form-group"><label class="form-label">新地点（留空保持不变）</label><input type="text" class="form-input" id="adj-location" placeholder="例如：教二-305" /></div>
+                <div class="form-group"><label class="form-label">调整类型</label><select class="form-select" id="adj-type" required>
+                        <option value="move">调课（更换时间/地点）</option><option value="cancel">停课</option>
+                    </select></div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">保存调整</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="assignment-modal">
+        <div class="modal">
+            <div class="modal-header"><span class="modal-title">添加作业</span><button class="modal-close" onclick="closeModal('assignment-modal')">×</button></div>
+            <form onsubmit="saveAssignment(event)">
+                <div class="form-group"><label class="form-label">科目</label><input type="text" class="form-input" id="assign-subject" required placeholder="例如：英语" list="subject-list" /><datalist id="subject-list"></datalist></div>
+                <div class="form-group"><label class="form-label">作业内容</label><textarea class="form-textarea" id="assign-content" required placeholder="描述作业具体要求..."></textarea></div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">截止日期</label><input type="date" class="form-input" id="assign-deadline" required /></div>
+                    <div class="form-group"><label class="form-label">截止时间</label><input type="time" class="form-input" id="assign-deadline-time" value="23:59" /></div>
+                </div>
+                <div class="form-group"><label class="form-label">提交方式</label><select class="form-select" id="assign-submit-type" required>
+                        <option value="in-class">课上提交</option><option value="after-class">课后提交至指定地点</option>
+                    </select></div>
+                <div class="form-group" id="assign-location-group"><label class="form-label">提交地点</label><input type="text" class="form-input" id="assign-location" placeholder="例如：班长处 / 教务系统" /></div>
+
+                <div class="form-group">
+                    <label class="form-label">📎 附件（图片 / 视频）</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('file-input').click()">➕ 添加文件</button>
+                        <span class="file-upload-hint">支持 jpg, png, gif, mp4, webm · 单文件 ≤ 2MB · 总 ≤ 5MB</span>
+                    </div>
+                    <input type="file" id="file-input" style="display:none" multiple accept="image/*,video/*" onchange="handleFileSelect(event)" />
+                    <div id="file-preview-list" class="file-preview-grid"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">保存作业</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 图片查看器 -->
+    <div class="img-viewer-overlay" id="img-viewer" onclick="closeImageViewer()">
+        <button class="close-btn" onclick="closeImageViewer()">✕</button>
+        <img id="img-viewer-target" src="" alt="查看大图" onclick="closeImageViewer()" />
+    </div>
+
+    <script>
+        // ==========================================================
+        // 🚀 封面控制
+        // ==========================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const splash = document.getElementById('splashOverlay');
+            const appWrapper = document.getElementById('appWrapper');
+            const enterBtn = document.getElementById('enterBtn');
+
+            enterBtn.addEventListener('click', function() {
+                splash.classList.add('hide');
+                setTimeout(function() {
+                    splash.style.display = 'none';
+                    appWrapper.style.display = 'block';
+                    init();
+                }, 900);
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !splash.classList.contains('hide')) {
+                    enterBtn.click();
+                }
+            });
+        });
+
+        // ==========================================================
+        // 原有 JavaScript（含修改：时间精确到秒，每秒刷新）
+        // ==========================================================
+        const Store = {
+            get(key, defaultVal = null) { try { return JSON.parse(localStorage.getItem(key)) || defaultVal; } catch {
+                    return defaultVal; } },
+            set(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+        };
+
+        let courses = Store.get('courses', []);
+        let adjustments = Store.get('adjustments', []);
+        let assignments = Store.get('assignments', []);
+        let settings = Store.get('settings', {
+            semesterStart: new Date().toISOString().split('T')[0],
+            classReminderMinutes: 10,
+            assignmentReminderHours: 2,
+            dailySummaryTime: '20:00',
+            notificationsEnabled: false
+        });
+
+        let currentView = 'dashboard';
+        let currentWeekFilter = 'all';
+        let reminderSent = new Set();
+        let selectedFiles = [];
+
+        // ===== 工具函数 =====
+        function getWeekNumber(date = new Date()) {
+            const start = new Date(settings.semesterStart);
+            start.setHours(0, 0, 0, 0);
+            const now = new Date(date);
+            now.setHours(0, 0, 0, 0);
+            const diff = now - start;
+            const weeks = Math.floor(diff / (7 * 24 * 60 * 60 * 1000)) + 1;
+            return weeks > 0 ? weeks : 1;
+        }
+
+        function isOddWeek(date = new Date()) { return getWeekNumber(date) % 2 === 1; }
+
+        function getDayName(day) { return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][day]; }
+
+        function timeToMinutes(timeStr) { const [h, m] = timeStr.split(':').map(Number); return h * 60 + m; }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + 'B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + 'KB';
+            return (bytes / 1048576).toFixed(1) + 'MB';
+        }
+
+        // ===== 课程相关 =====
+        function getTodayCourses() {
+            const today = new Date();
+            const day = today.getDay();
+            const odd = isOddWeek();
+            const dateStr = today.toISOString().split('T')[0];
+            let list = courses.filter(c => {
+                if (c.day != day) return false;
+                if (c.weekType === 'odd' && !odd) return false;
+                if (c.weekType === 'even' && odd) return false;
+                const weekNum = getWeekNumber();
+                if (weekNum < c.startWeek || weekNum > c.endWeek) return false;
+                return true;
+            }).map(c => ({ ...c, isAdjusted: false }));
+            adjustments.forEach(adj => {
+                if (adj.date !== dateStr) return;
+                if (adj.type === 'cancel') { list = list.filter(c => c.id !== adj.courseId); } else if (adj.type ===
+                    'move') {
+                    const idx = list.findIndex(c => c.id === adj.courseId);
+                    if (idx >= 0) {
+                        list[idx] = { ...list[idx], startTime: adj.newStartTime, endTime: adj.newEndTime,
+                            location: adj.newLocation || list[idx].location, isAdjusted: true };
+                    }
+                }
+            });
+            return list.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+        }
+
+        // ===== UI 更新 =====
+        function updateTime() {
+            const now = new Date();
+            // 修改：时间精确到秒
+            const timeStr = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dateStr = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric',
+                weekday: 'long' });
+            document.getElementById('current-time').textContent = timeStr;
+            document.getElementById('current-date').textContent = dateStr;
+            document.getElementById('sidebar-time').textContent = timeStr;
+            document.getElementById('current-week-type').textContent = isOddWeek() ? '单' : '双';
+        }
+
+        function updateCurrentStatus() {
+            const now = new Date();
+            const todayCourses = getTodayCourses();
+            const currentMin = now.getHours() * 60 + now.getMinutes();
+            let current = null,
+                next = null;
+            for (let c of todayCourses) {
+                const start = timeToMinutes(c.startTime);
+                const end = timeToMinutes(c.endTime);
+                if (currentMin >= start && currentMin < end) current = c;
+                else if (start > currentMin && !next) next = c;
+            }
+            document.getElementById('current-course').textContent = current ? current.name : '无';
+            document.getElementById('current-course-location').textContent = current ? `📍 ${current.location}` :
+                '享受自由时间吧';
+            document.getElementById('next-course').textContent = next ? next.name : '无';
+            document.getElementById('next-course-time').textContent = next ? `⏰ ${next.startTime} @ ${next.location}` :
+                '今日课程已结束';
+
+            const container = document.getElementById('today-schedule-list');
+            if (todayCourses.length === 0) {
+                container.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>今日暂无课程</p></div>`;
+                return;
+            }
+            container.innerHTML = todayCourses.map(c => {
+                const start = timeToMinutes(c.startTime);
+                const end = timeToMinutes(c.endTime);
+                let status = 'upcoming',
+                    statusText = '未开始';
+                if (currentMin >= start && currentMin < end) { status = 'current';
+                    statusText = '进行中'; } else if (currentMin >= end) { status = 'finished';
+                    statusText = '已结束'; } else if (!current && start > currentMin) { status = 'next';
+                    statusText = '即将开始'; }
+                return `<div class="today-course-item ${status}"><div class="today-course-time">${c.startTime}<br><span style="font-weight:400;font-size:0.75rem">${c.endTime}</span></div><div class="today-course-info"><h4>${c.name} ${c.isAdjusted ? '<span style="color:var(--warning);font-size:0.75rem">[已调整]</span>' : ''}</h4><p>📍 ${c.location}</p></div><div class="today-course-status status-${status}">${statusText}</div></div>`;
+            }).join('');
+        }
+
+        function updateAssignmentStats() {
+            const pending = assignments.filter(a => !a.completed);
+            const urgent = pending.filter(a => {
+                const dl = new Date(a.deadline + 'T' + (a.deadlineTime || '23:59'));
+                const hours = (dl - new Date()) / (1000 * 60 * 60);
+                return hours > 0 && hours <= 24;
+            });
+            document.getElementById('pending-assignments').textContent = pending.length;
+            document.getElementById('urgent-assignments').textContent = `紧急：${urgent.length}`;
+            const badge = document.getElementById('nav-assignment-count');
+            if (pending.length > 0) { badge.textContent = pending.length;
+                badge.style.display = 'block'; } else badge.style.display = 'none';
+        }
+
+        // ===== 课表渲染 =====
+        function renderSchedule() {
+            const grid = document.getElementById('schedule-grid');
+            const days = ['时间', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            const today = new Date().getDay();
+            const todayStr = new Date().toISOString().split('T')[0];
+            const isOdd = isOddWeek();
+            const slots = [];
+            for (let h = 8; h <= 20; h += 2) slots.push(`${String(h).padStart(2,'0')}:00`);
+
+            let html = '';
+            days.forEach((d, i) => {
+                const isToday = i === today;
+                html +=
+                    `<div class="schedule-cell header ${isToday ? 'today' : ''}">${d}${isToday ? '<br><span style="font-size:0.7rem">(今天)</span>' : ''}</div>`;
+            });
+
+            slots.forEach(slot => {
+                html += `<div class="schedule-cell time-slot">${slot}</div>`;
+                for (let day = 1; day <= 7; day++) {
+                    const dayIndex = day % 7;
+                    const isToday = dayIndex === today;
+                    let cellHtml = '';
+                    const dayCourses = courses.filter(c => {
+                        if (c.day != dayIndex) return false;
+                        if (currentWeekFilter === 'odd' && c.weekType === 'even') return false;
+                        if (currentWeekFilter === 'even' && c.weekType === 'odd') return false;
+                        if (currentWeekFilter === 'current') {
+                            if (c.weekType === 'odd' && !isOdd) return false;
+                            if (c.weekType === 'even' && isOdd) return false;
+                        }
+                        const weekNum = getWeekNumber();
+                        if (weekNum < c.startWeek || weekNum > c.endWeek) return false;
+                        const cStart = timeToMinutes(c.startTime);
+                        const slotStart = timeToMinutes(slot);
+                        return cStart >= slotStart && cStart < slotStart + 120;
+                    });
+                    const adjustedIds = new Set();
+                    adjustments.filter(a => a.date === todayStr && a.type === 'move').forEach(a => adjustedIds.add(a
+                    .courseId));
+                    dayCourses.forEach(c => {
+                        const isAdj = adjustedIds.has(c.id);
+                        cellHtml +=
+                            `<div class="course-block ${isAdj ? 'adjusted' : ''}" onclick="editCourse('${c.id}')"><div class="course-name">${c.name}</div><div class="course-info">${c.startTime}-${c.endTime}</div><div class="course-info">📍 ${c.location}</div>${c.weekType !== 'all' ? `<span class="week-tag">${c.weekType === 'odd' ? '单' : '双'}</span>` : ''}</div>`;
+                    });
+                    html += `<div class="schedule-cell ${isToday ? 'today' : ''}">${cellHtml}</div>`;
+                }
+            });
+            grid.innerHTML = html;
+        }
+
+        function switchWeekType(type) {
+            currentWeekFilter = type;
+            document.querySelectorAll('.week-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            renderSchedule();
+        }
+
+        // ===== 作业渲染 =====
+        function getUrgencyTag(deadline, deadlineTime) {
+            const dl = new Date(deadline + 'T' + (deadlineTime || '23:59'));
+            const hours = (dl - new Date()) / (1000 * 60 * 60);
+            if (hours < 0) return { class: 'tag-urgent', text: '已逾期' };
+            if (hours <= 24) return { class: 'tag-urgent', text: '紧急' };
+            if (hours <= 72) return { class: 'tag-soon', text: '即将到期' };
+            return { class: 'tag-normal', text: '时间充裕' };
+        }
+
+        function renderAttachments(attachments) {
+            if (!attachments || attachments.length === 0) return '';
+            return `<div class="assignment-attachments">${attachments.map(att => {
+                if (att.type === 'image') {
+                    return `<div class="assignment-attachment"><img src="${att.data}" alt="${att.name}" onclick="viewImage('${att.data}')" loading="lazy" /><div class="attch-name">📷 ${att.name}</div></div>`;
+                } else if (att.type === 'video') {
+                    return `<div class="assignment-attachment" style="position:relative;"><video controls preload="metadata" style="width:100%;max-height:160px;"><source src="${att.data}" type="${att.mimeType || 'video/mp4'}">您的浏览器不支持视频播放</video><div class="attch-name">🎬 ${att.name}</div></div>`;
+                }
+                return '';
+            }).join('')}</div>`;
+        }
+
+        function renderAssignments() {
+            const subjectFilter = document.getElementById('filter-subject').value;
+            const sortType = document.getElementById('filter-sort').value;
+            const statusFilter = document.getElementById('filter-status').value;
+            let list = [...assignments];
+            if (subjectFilter) list = list.filter(a => a.subject === subjectFilter);
+            if (statusFilter === 'pending') list = list.filter(a => !a.completed);
+            else if (statusFilter === 'completed') list = list.filter(a => a.completed);
+            if (sortType === 'deadline') list.sort((a, b) => new Date(a.deadline + 'T' + (a.deadlineTime || '00:00')) -
+                new Date(b.deadline + 'T' + (b.deadlineTime || '00:00')));
+            else if (sortType === 'subject') list.sort((a, b) => a.subject.localeCompare(b.subject));
+            else list.sort((a, b) => b.id.localeCompare(a.id));
+
+            const container = document.getElementById('assignments-list');
+            if (list.length === 0) { container.innerHTML =
+                `<div class="empty-state"><div class="icon">🎉</div><p>暂无作业</p></div>`; return; }
+            container.innerHTML = list.map(a => {
+                const urgency = getUrgencyTag(a.deadline, a.deadlineTime);
+                const dlStr = new Date(a.deadline + 'T' + (a.deadlineTime || '00:00')).toLocaleString('zh-CN', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                const hasAttachments = a.attachments && a.attachments.length > 0;
+                const attchHtml = renderAttachments(a.attachments);
+                return `<div class="assignment-item ${a.completed ? 'completed' : ''}"><div class="assignment-checkbox ${a.completed ? 'checked' : ''}" onclick="toggleAssignment('${a.id}')">${a.completed ? '✓' : ''}</div><div class="assignment-content"><div class="assignment-title">${a.content} ${hasAttachments ? '📎' : ''}</div><div class="assignment-meta"><span class="tag tag-subject">${a.subject}</span><span class="tag ${urgency.class}">${urgency.text}</span><span class="tag tag-${a.submitType}">${a.submitType === 'in-class' ? '课上提交' : '课后提交'}</span><span>📅 ${dlStr}</span>${a.location ? `<span>📍 ${a.location}</span>` : ''}</div>${attchHtml}</div><div class="assignment-actions"><button class="btn btn-sm btn-danger" onclick="deleteAssignment('${a.id}')">删除</button></div></div>`;
+            }).join('');
+
+            const subjects = [...new Set(assignments.map(a => a.subject))];
+            const select = document.getElementById('filter-subject');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">全部科目</option>' + subjects.map(s => `<option value="${s}">${s}</option>`)
+                .join('');
+            select.value = currentVal;
+            document.getElementById('subject-list').innerHTML = subjects.map(s => `<option value="${s}">`).join('');
+        }
+
+        function toggleAssignment(id) {
+            const a = assignments.find(x => x.id === id);
+            if (a) { a.completed = !a.completed;
+                Store.set('assignments', assignments);
+                renderAssignments();
+                updateAssignmentStats();
+                updateDashboardAssignments(); }
+        }
+
+        function deleteAssignment(id) {
+            if (confirm('确定删除此作业吗？')) {
+                assignments = assignments.filter(a => a.id !== id);
+                Store.set('assignments', assignments);
+                renderAssignments();
+                updateAssignmentStats();
+                updateDashboardAssignments();
+            }
+        }
+
+        function updateDashboardAssignments() {
+            const container = document.getElementById('dashboard-assignments');
+            const pending = assignments.filter(a => !a.completed).sort((a, b) => new Date(a.deadline + 'T' + (a
+                .deadlineTime || '00:00')) - new Date(b.deadline + 'T' + (b.deadlineTime || '00:00'))).slice(0, 5);
+            if (pending.length === 0) { container.innerHTML =
+                `<div class="empty-state"><div class="icon">🎉</div><p>暂无待完成作业</p></div>`; return; }
+            container.innerHTML = pending.map(a => {
+                const urgency = getUrgencyTag(a.deadline, a.deadlineTime);
+                const hasAttach = a.attachments && a.attachments.length > 0;
+                return `<div class="assignment-item" style="margin-bottom:0.5rem;padding:0.875rem;"><div class="assignment-content" style="flex:1"><div style="font-weight:600;margin-bottom:0.25rem;font-size:0.9rem">${a.content} ${hasAttach ? '📎' : ''}</div><div class="assignment-meta" style="font-size:0.8rem"><span class="tag tag-subject">${a.subject}</span><span class="tag ${urgency.class}">${urgency.text}</span><span>📅 ${a.deadline}</span></div></div></div>`;
+            }).join('');
+        }
+
+        // ===== 调整记录 =====
+        function renderAdjustments() {
+            const container = document.getElementById('adjustment-list');
+            if (adjustments.length === 0) { container.innerHTML =
+                `<div class="empty-state"><div class="icon">📋</div><p>暂无临时调整</p></div>`; return; }
+            const sorted = [...adjustments].sort((a, b) => b.date.localeCompare(a.date));
+            container.innerHTML = sorted.map(adj => {
+                const course = courses.find(c => c.id === adj.courseId);
+                const cName = course ? course.name : '未知课程';
+                return `<div class="assignment-item"><div class="assignment-content"><div class="assignment-title">${cName} - ${adj.type === 'cancel' ? '停课' : '调课'}</div><div class="assignment-meta"><span>📅 ${adj.date}</span>${adj.type === 'move' ? `<span>⏰ ${adj.newStartTime}-${adj.newEndTime}</span><span>📍 ${adj.newLocation || '原地点'}</span>` : ''}</div></div><button class="btn btn-sm btn-danger" onclick="deleteAdjustment('${adj.id}')">删除</button></div>`;
+            }).join('');
+        }
+
+        function deleteAdjustment(id) {
+            if (confirm('确定删除此调整吗？')) {
+                adjustments = adjustments.filter(a => a.id !== id);
+                Store.set('adjustments', adjustments);
+                renderAdjustments();
+                renderSchedule();
+                updateCurrentStatus();
+            }
+        }
+
+        // ===== 模态框 =====
+        function openCourseModal() {
+            document.getElementById('course-name').value = '';
+            document.getElementById('course-location').value = '';
+            document.getElementById('course-modal').classList.add('active');
+        }
+
+        function openAdjustmentModal() {
+            if (courses.length === 0) { showToast('请先添加课程', 'warning'); return; }
+            document.getElementById('adj-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('adj-course').innerHTML = '<option value="">请选择</option>' + courses.map(c =>
+                `<option value="${c.id}">${c.name} (${getDayName(c.day)} ${c.startTime})</option>`).join('');
+            document.getElementById('adjustment-modal').classList.add('active');
+        }
+
+        function openAssignmentModal() {
+            document.getElementById('assign-subject').value = '';
+            document.getElementById('assign-content').value = '';
+            document.getElementById('assign-deadline').value = '';
+            document.getElementById('assign-deadline-time').value = '23:59';
+            document.getElementById('assign-location').value = '';
+            selectedFiles = [];
+            document.getElementById('file-preview-list').innerHTML = '';
+            document.getElementById('file-input').value = '';
+            document.getElementById('assignment-modal').classList.add('active');
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        // ===== 保存课程 =====
+        function saveCourse(e) {
+            e.preventDefault();
+            const course = {
+                id: Date.now().toString(),
+                name: document.getElementById('course-name').value,
+                day: parseInt(document.getElementById('course-day').value),
+                startTime: document.getElementById('course-start').value,
+                endTime: document.getElementById('course-end').value,
+                location: document.getElementById('course-location').value,
+                weekType: document.getElementById('course-week-type').value,
+                startWeek: parseInt(document.getElementById('course-start-week').value),
+                endWeek: parseInt(document.getElementById('course-end-week').value)
+            };
+            courses.push(course);
+            Store.set('courses', courses);
+            closeModal('course-modal');
+            renderSchedule();
+            updateCurrentStatus();
+            showToast('课程添加成功', 'success');
+        }
+
+        // ===== 保存调课 =====
+        function saveAdjustment(e) {
+            e.preventDefault();
+            const adj = {
+                id: Date.now().toString(),
+                courseId: document.getElementById('adj-course').value,
+                date: document.getElementById('adj-date').value,
+                newStartTime: document.getElementById('adj-start').value,
+                newEndTime: document.getElementById('adj-end').value,
+                newLocation: document.getElementById('adj-location').value,
+                type: document.getElementById('adj-type').value
+            };
+            adjustments.push(adj);
+            Store.set('adjustments', adjustments);
+            closeModal('adjustment-modal');
+            renderAdjustments();
+            renderSchedule();
+            updateCurrentStatus();
+            showToast('调课记录已保存', 'success');
+        }
+
+        // ===== 保存作业 =====
+        function saveAssignment(e) {
+            e.preventDefault();
+            let totalSize = selectedFiles.reduce((sum, f) => sum + f.size, 0);
+            if (totalSize > 5 * 1024 * 1024) {
+                showToast('附件总大小超过 5MB 限制，请删减后重试', 'danger');
+                return;
+            }
+            const assign = {
+                id: Date.now().toString(),
+                subject: document.getElementById('assign-subject').value.trim(),
+                content: document.getElementById('assign-content').value.trim(),
+                deadline: document.getElementById('assign-deadline').value,
+                deadlineTime: document.getElementById('assign-deadline-time').value || '23:59',
+                submitType: document.getElementById('assign-submit-type').value,
+                location: document.getElementById('assign-location').value.trim(),
+                completed: false,
+                createdAt: new Date().toISOString(),
+                attachments: selectedFiles.map(f => ({
+                    id: f.id || Date.now().toString() + Math.random().toString(36).slice(2, 6),
+                    type: f.type,
+                    name: f.name,
+                    data: f.data,
+                    size: f.size,
+                    mimeType: f.mimeType
+                }))
+            };
+            assignments.push(assign);
+            Store.set('assignments', assignments);
+            selectedFiles = [];
+            document.getElementById('file-preview-list').innerHTML = '';
+            document.getElementById('file-input').value = '';
+            closeModal('assignment-modal');
+            renderAssignments();
+            updateAssignmentStats();
+            updateDashboardAssignments();
+            showToast('作业添加成功', 'success');
+        }
+
+        // ===== 附件上传处理 =====
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0) return;
+
+            const MAX_FILE_SIZE = 2 * 1024 * 1024;
+            const MAX_TOTAL_SIZE = 5 * 1024 * 1024;
+
+            for (let file of files) {
+                const isImage = file.type.startsWith('image/');
+                const isVideo = file.type.startsWith('video/');
+                if (!isImage && !isVideo) {
+                    showToast(`"${file.name}" 不是图片或视频文件，已跳过`, 'warning');
+                    continue;
+                }
+                if (file.size > MAX_FILE_SIZE) {
+                    showToast(`"${file.name}" 超过 2MB 限制（${formatFileSize(file.size)}），已跳过`, 'warning');
+                    continue;
+                }
+                let currentTotal = selectedFiles.reduce((s, f) => s + f.size, 0);
+                if (currentTotal + file.size > MAX_TOTAL_SIZE) {
+                    showToast(`附件总大小将超过 5MB，请先删减已有附件`, 'danger');
+                    break;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    const fileObj = {
+                        id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+                        name: file.name,
+                        type: isImage ? 'image' : 'video',
+                        size: file.size,
+                        data: dataUrl,
+                        mimeType: file.type
+                    };
+                    selectedFiles.push(fileObj);
+                    renderFilePreview();
+                    document.getElementById('file-input').value = '';
+                };
+                reader.onerror = function() {
+                    showToast(`读取 "${file.name}" 失败`, 'danger');
+                };
+                reader.readAsDataURL(file);
+            }
+            document.getElementById('file-input').value = '';
+        }
+
+        function renderFilePreview() {
+            const container = document.getElementById('file-preview-list');
+            if (selectedFiles.length === 0) { container.innerHTML = ''; return; }
+            container.innerHTML = selectedFiles.map((f, idx) => {
+                const isImage = f.type === 'image';
+                const previewHtml = isImage ?
+                    `<img src="${f.data}" alt="${f.name}" onclick="viewImage('${f.data}')" loading="lazy" />` :
+                    `<video preload="metadata" muted><source src="${f.data}" type="${f.mimeType || 'video/mp4'}"></video>`;
+                return `<div class="file-preview-item">${previewHtml}<div class="file-name">${f.name}</div><div class="file-type-badge">${isImage ? '🖼' : '🎬'} ${formatFileSize(f.size)}</div><button class="file-remove" onclick="removeFile('${f.id}')" title="移除">✕</button></div>`;
+            }).join('');
+        }
+
+        function removeFile(id) {
+            selectedFiles = selectedFiles.filter(f => f.id !== id);
+            renderFilePreview();
+            if (selectedFiles.length === 0) document.getElementById('file-input').value = '';
+        }
+
+        // ===== 图片查看器 =====
+        function viewImage(src) {
+            const overlay = document.getElementById('img-viewer');
+            const img = document.getElementById('img-viewer-target');
+            img.src = src;
+            overlay.classList.add('active');
+        }
+
+        function closeImageViewer() {
+            document.getElementById('img-viewer').classList.remove('active');
+            document.getElementById('img-viewer-target').src = '';
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeImageViewer();
+        });
+
+        // ===== 编辑课程 =====
+        function editCourse(id) {
+            if (confirm('删除此课程？（编辑功能即将推出，请先删除后重新添加）')) {
+                courses = courses.filter(c => c.id !== id);
+                Store.set('courses', courses);
+                renderSchedule();
+                updateCurrentStatus();
+            }
+        }
+
+        // ===== 设置 =====
+        function loadSettings() {
+            document.getElementById('setting-semester-start').value = settings.semesterStart;
+            document.getElementById('setting-class-reminder').value = settings.classReminderMinutes;
+            document.getElementById('setting-assignment-reminder').value = settings.assignmentReminderHours;
+            document.getElementById('setting-daily-summary').value = settings.dailySummaryTime;
+            document.getElementById('notif-btn').textContent = settings.notificationsEnabled ? '✅ 已启用' : '请求权限';
+        }
+
+        function saveSettings() {
+            settings.semesterStart = document.getElementById('setting-semester-start').value;
+            settings.classReminderMinutes = parseInt(document.getElementById('setting-class-reminder').value);
+            settings.assignmentReminderHours = parseInt(document.getElementById('setting-assignment-reminder').value);
+            settings.dailySummaryTime = document.getElementById('setting-daily-summary').value;
+            Store.set('settings', settings);
+            showToast('设置已保存', 'success');
+            renderSchedule();
+            updateCurrentStatus();
+        }
+
+        function requestNotification() {
+            if ('Notification' in window) {
+                Notification.requestPermission().then(p => {
+                    settings.notificationsEnabled = p === 'granted';
+                    Store.set('settings', settings);
+                    document.getElementById('notif-btn').textContent = settings.notificationsEnabled ? '✅ 已启用' :
+                        '❌ 已拒绝';
+                    showToast(settings.notificationsEnabled ? '通知权限已开启' : '通知权限被拒绝', settings.notificationsEnabled ?
+                        'success' : 'warning');
+                });
+            }
+        }
+
+        function exportData() {
+            const data = { courses, adjustments, assignments, settings, exportDate: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `智学助手备份_${new Date().toLocaleDateString('zh-CN')}.json`;
+            a.click();
+            showToast('数据已导出', 'success');
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.courses) courses = data.courses;
+                    if (data.adjustments) adjustments = data.adjustments;
+                    if (data.assignments) assignments = data.assignments;
+                    if (data.settings) settings = data.settings;
+                    Store.set('courses', courses);
+                    Store.set('adjustments', adjustments);
+                    Store.set('assignments', assignments);
+                    Store.set('settings', settings);
+                    init();
+                    showToast('数据导入成功', 'success');
+                } catch { showToast('文件格式错误', 'danger'); }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function clearAllData() {
+            if (confirm('⚠️ 确定清空所有数据吗？此操作不可恢复！')) {
+                courses = [];
+                adjustments = [];
+                assignments = [];
+                Store.set('courses', []);
+                Store.set('adjustments', []);
+                Store.set('assignments', []);
+                init();
+                showToast('所有数据已清空', 'success');
+            }
+        }
+
+        // ===== 提醒 =====
+        function checkReminders() {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            const key = `${now.toDateString()}_${timeStr}`;
+            if (reminderSent.has(key)) return;
+            const currentMin = now.getHours() * 60 + now.getMinutes();
+            const todayCourses = getTodayCourses();
+
+            todayCourses.forEach(c => {
+                const startMin = timeToMinutes(c.startTime);
+                const remindMin = startMin - settings.classReminderMinutes;
+                if (currentMin === remindMin) {
+                    showToast(`⏰ 上课提醒：${c.name}`, 'warning', `📍 地点：${c.location} | 时间：${c.startTime}`);
+                    sendNotification('上课提醒', `${c.name} 即将开始\n地点：${c.location}`);
+                    reminderSent.add(key);
+                }
+            });
+
+            assignments.filter(a => !a.completed).forEach(a => {
+                const dl = new Date(a.deadline + 'T' + (a.deadlineTime || '23:59'));
+                const remindTime = new Date(dl.getTime() - settings.assignmentReminderHours * 60 * 60 * 1000);
+                if (now.getFullYear() === remindTime.getFullYear() && now.getMonth() === remindTime.getMonth() &&
+                    now.getDate() === remindTime.getDate() && now.getHours() === remindTime.getHours() &&
+                    now.getMinutes() === remindTime.getMinutes()) {
+                    showToast(`📝 作业截止提醒：${a.subject}`, 'danger', `作业：${a.content}`);
+                    sendNotification('作业截止提醒', `${a.subject} 作业即将截止\n${a.content}`);
+                    reminderSent.add(key);
+                }
+            });
+
+            if (timeStr === settings.dailySummaryTime) {
+                const pending = assignments.filter(a => !a.completed);
+                if (pending.length > 0) {
+                    const subjects = [...new Set(pending.map(a => a.subject))].join('、');
+                    showToast(`📋 每日作业汇总`, 'warning', `你还有 ${pending.length} 项未完成作业：${subjects}`);
+                    sendNotification('每日作业汇总', `未完成作业 ${pending.length} 项，涉及科目：${subjects}`);
+                    reminderSent.add(key);
+                }
+            }
+        }
+
+        function sendNotification(title, body) {
+            if (settings.notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body, icon: 'https://cdn-icons-png.flaticon.com/512/3426/3426653.png' });
+            }
+        }
+
+        function showToast(title, type = 'primary', message = '') {
+            const container = document.getElementById('toast-container');
+            const icons = { primary: '🔔', warning: '⚠️', danger: '🔴', success: '✅' };
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML =
+                `<div class="toast-icon">${icons[type]}</div><div class="toast-content"><h4>${title}</h4>${message ? `<p>${message}</p>` : ''}</div>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        // ===== 视图切换 =====
+        function showView(view) {
+            currentView = view;
+            document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+            document.getElementById(`view-${view}`).style.display = 'block';
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            if (view === 'schedule') renderSchedule();
+            if (view === 'assignments') renderAssignments();
+            if (view === 'settings') loadSettings();
+            if (view === 'dashboard') { updateCurrentStatus();
+                updateDashboardAssignments(); }
+            if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+        // ===== 初始化 =====
+        function init() {
+            updateTime();
+            updateCurrentStatus();
+            updateAssignmentStats();
+            updateDashboardAssignments();
+            renderSchedule();
+            renderAdjustments();
+            renderAssignments();
+            loadSettings();
+            // 修改：定时器间隔改为 1000ms，实现每秒刷新
+            setInterval(() => {
+                updateTime();
+                updateCurrentStatus();
+                checkReminders();
+            }, 1000);
+        }
+
+        // ===== 事件绑定 =====
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
+        });
+
+        document.getElementById('assign-submit-type').addEventListener('change', function() {
+            document.getElementById('assign-location-group').style.display = this.value === 'after-class' ? 'block' :
+                'none';
+        });
+
+        // 注意：init() 会在封面消失后调用
+    </script>
+</body>
+</html>
